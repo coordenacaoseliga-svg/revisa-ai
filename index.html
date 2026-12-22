@@ -475,7 +475,7 @@ function vGaragem(){
  <button class="add" id="bNovoCarro">+ Adicionar carro</button></div>
  <div class="sec"><h2>Minha conta</h2><div class="set">
  <label><span>${esc(NOME()||'—')}${SES?.admin?' <span class="tag soon">Administrador</span>':''}<small>Usuário: ${esc(SES?.login||'—')} · aparece como responsável nos checklists</small></span></label>
- <label><span>Carro do dia<small>${esc(car().modelo)} · ${esc(car().placa)}</small></span><button class="btn" id="bTrocaCarro" type="button">Trocar</button></label>
+ ${SES?.admin?'':`<label><span>Carro do dia<small>${esc(car().modelo)} · ${esc(car().placa)}</small></span><button class="btn" id="bTrocaCarro" type="button">Trocar</button></label>`}
  <label><span>Senha<small>Mínimo 6 caracteres</small></span><button class="btn" id="bSenha" type="button">Trocar senha</button></label>
  <label><span>Sair deste aparelho</span><button class="btn d" id="bSair" type="button">Sair</button></label>
  </div></div>
@@ -831,7 +831,7 @@ async function entrar(escolher){
  ckCol={doc:id=>({set:o=>sb.from('revisa_checklists').upsert({id,ts:o.ts,data:o}).then(chk)})};
  await sync();
  if(!timer){timer=setInterval(()=>{if(!document.hidden)sync()},20000);addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}
- if(escolher||SES.carDia!==hoje())telaCarro();else{LG.hidden=true;render()}
+ if(!SES.admin&&(escolher||SES.carDia!==hoje()))telaCarro();else{LG.hidden=true;if(escolher)go('inicio');else render()}
 }
 function mSenha(){
  modal('Trocar minha senha',`${F('Nova senha (mínimo 6)','a','','password','minlength="6" required autocomplete="new-password"')}${F('Repita a nova senha','b','','password','minlength="6" required autocomplete="new-password"')}`,d=>{
