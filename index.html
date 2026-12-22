@@ -174,6 +174,23 @@ dialog h3 button{border:0;background:var(--bg);width:40px;height:40px;border-rad
 .det{display:grid;gap:4px;font-size:14px}
 .det div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 </style>
+<style>
+#login{position:fixed;inset:0;z-index:30;background:linear-gradient(160deg,#25062f,#3c1053 55%,#70358b);color:#fff;overflow:auto;display:flex;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+#login[hidden]{display:none}
+#login .box{width:100%;max-width:420px;display:grid;gap:14px;align-content:start;padding-top:5vh}
+#login h1{font-size:34px}
+#login p{margin:0;opacity:.85}
+#login .f input,#login .f select{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff}
+#login .f select option{color:#25062f}
+#login .err{background:rgba(255,107,107,.2);color:#ffd6d6;padding:10px 12px;border-radius:12px;font-size:14px}
+#login .cta:disabled{opacity:.6}
+.prev{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:18px;display:grid;justify-items:center;gap:4px;text-align:center}
+.prev .carpic{width:190px;height:116px;border-radius:18px;margin-bottom:6px}
+.prev b{font-family:Sora;font-size:30px;line-height:1.1}
+.prev .st{margin-top:8px;font-size:13px;font-weight:600;border-radius:99px;padding:4px 12px;color:#25062f}
+.lk{background:none;border:0;color:#ffcf85;font-weight:600;min-height:44px}
+</style>
+<section id="login" hidden><div class="box" id="lbox"></div></section>
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
 <div class="toast" id="toast"></div>
 </div>
@@ -198,6 +215,9 @@ const mesAno=s=>{const d=pd(s);return MES[d.getMonth()]+' '+d.getFullYear()};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const num=v=>{const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n};
 const numd=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n};
+const SK='revisaai.sessao';
+let SES=null;try{SES=JSON.parse(localStorage.getItem(SK))}catch(e){}
+const salvaSes=()=>{try{SES?localStorage.setItem(SK,JSON.stringify(SES)):localStorage.removeItem(SK)}catch(e){}};
 
 const P={
  drop:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
@@ -296,12 +316,12 @@ function exemplo(){
 let S=null,ref=null,fRef=null,ckCol=null,CK=[],saveT=0,pend=null,ro=false;
 const LS='revisaai.v1';
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}}
-const NOME=()=>{try{return localStorage.getItem('revisaai.nome')||''}catch(e){return ''}};
+const NOME=()=>SES?.nome||(()=>{try{return localStorage.getItem('revisaai.nome')||''}catch(e){return ''}})();
 let save=function(){
  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
  if(S.demo)return;
  clearTimeout(saveT);
- saveT=setTimeout(()=>{const o={...S};delete o.checks;if(fRef)fRef.set({json:JSON.stringify(o),at:Date.now()}).catch(e=>{if(e?.code==='invalid_argument'){ro=true;toast('Seu acesso é só de leitura: as alterações não foram salvas para o time.')}})},500);
+ saveT=setTimeout(()=>{const o={...S};delete o.checks;if(fRef)fRef.set({json:JSON.stringify(o),at:Date.now()}).catch(e=>{if(e?.code==='invalid_argument'){ro=true;toast('Sem permissão para salvar. Saia e entre de novo.')}})},500);
 }
 const car=()=>S.cars.find(c=>c.id===S.cur)||S.cars[0];
 const checks=()=>(!S.demo&&ckCol)?CK:(S.checks||[]);
@@ -453,12 +473,29 @@ function vGaragem(){
  return `<div class="sec"><h2>Frota</h2><div class="cars">${S.cars.map(c=>`<div class="carc ${c.id===S.cur?'on':''}"><div class="carpic">${carSvg(c.cor,64)}</div><div class="t"><b>${esc(c.marca)} ${esc(c.modelo)}</b><small style="display:block;color:var(--mut);font-size:13px">${esc(c.placa)} · ${nf(c.km)} km</small></div>
  <div class="row">${c.id===S.cur?'':`<button class="btn" data-usar="${c.id}">Usar</button>`}<button class="btn" data-editcar="${c.id}">Editar</button></div></div>`).join('')}</div>
  <button class="add" id="bNovoCarro">+ Adicionar carro</button></div>
+ <div class="sec"><h2>Minha conta</h2><div class="set">
+ <label><span>${esc(NOME()||'—')}${SES?.admin?' <span class="tag soon">Administrador</span>':''}<small>Usuário: ${esc(SES?.login||'—')} · aparece como responsável nos checklists</small></span></label>
+ <label><span>Carro do dia<small>${esc(car().modelo)} · ${esc(car().placa)}</small></span><button class="btn" id="bTrocaCarro" type="button">Trocar</button></label>
+ <label><span>Senha<small>Mínimo 6 caracteres</small></span><button class="btn" id="bSenha" type="button">Trocar senha</button></label>
+ <label><span>Sair deste aparelho</span><button class="btn d" id="bSair" type="button">Sair</button></label>
+ </div></div>
+ ${SES?.admin?`<div class="sec"><h2>Equipe <button id="bNovoUser">+ Colaborador</button></h2><div id="equipe">${eqHtml()}</div></div>`:''}
  <div class="sec"><h2>Preferências</h2><div class="set">
- <label><span>Seu nome<small>Na saudação e como responsável nos checklists</small></span><input id="pNome" value="${esc(NOME())}" style="max-width:50%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"></label>
  <label><span>Histórico de quilometragem<small>${car().kmLog.length} registros</small></span><button class="btn" id="bKmLog" type="button">Ver</button></label>
  </div></div>
- <div class="sec"><h2>Backup</h2><p class="note">Com o banco configurado, a frota e os checklists ficam salvos online e são os mesmos para todo o time. O backup copia carros, manutenções, gastos e documentos.</p>
- <div class="row"><button class="btn" id="bCopiar">Copiar backup</button><button class="btn" id="bImport">Restaurar backup</button></div></div>`;
+ ${SES?.admin?`<div class="sec"><h2>Backup</h2><p class="note">Com o banco configurado, a frota e os checklists ficam salvos online e são os mesmos para todo o time. O backup copia carros, manutenções, gastos e documentos.</p>
+ <div class="row"><button class="btn" id="bCopiar">Copiar backup</button><button class="btn" id="bImport">Restaurar backup</button></div></div>`:''}`;
+}
+let EQ=null,eqLoad=false;
+function eqHtml(){
+ if(!EQ)return '<div class="empty">Carregando equipe…</div>';
+ return `<div class="list">${EQ.map(u=>`<button class="item" data-user="${esc(u.id)}"><span class="ico ${u.ativo?'ok':'late'}">${ic(u.admin?'shield':'check')}</span><span class="t"><b>${esc(u.nome)}</b><small>${esc(u.login)} · ${u.admin?'Administrador':'Colaborador'}${u.ativo?'':' · <span class="late">Desativado</span>'}</small></span><span class="chev">${ic('chev',18)}</span></button>`).join('')}</div>
+ <p class="note" style="margin-top:8px">Cada colaborador entra com o próprio usuário e senha. Desative quem sair da empresa.</p>`;
+}
+async function loadEq(){
+ if(eqLoad||!sb||!SES?.admin)return;eqLoad=true;
+ const r=await sb.rpc('revisa_usuarios_listar');eqLoad=false;
+ if(!r.error){EQ=r.data;if(view==='garagem'&&!dlg.open)render()}else toast(r.error.message);
 }
 
 let fCk='';
@@ -477,7 +514,7 @@ function vCheck(){
 }
 function mCheck(carId){
  const c=S.cars.find(x=>x.id===carId)||car();
- modal('Checklist · '+esc(c.modelo)+' '+esc(c.placa),`<div class="two">${F('Responsável','resp',NOME(),'text','required autocomplete="name"')}${F('Km no painel','km',c.km,'number','inputmode="numeric" min="0" required')}</div>
+ modal('Checklist · '+esc(c.modelo)+' '+esc(c.placa),`<div class="two">${F('Responsável','resp',NOME(),'text',SES?'required readonly':'required autocomplete="name"')}${F('Km no painel','km',c.km,'number','inputmode="numeric" min="0" required')}</div>
  <label class="f">Combustível<select name="comb">${COMB.map(x=>`<option ${x==='1/2'?'selected':''}>${x}</option>`).join('')}</select></label>
  <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:15px">Itens (${CK_ITENS.length})</b><span class="hint">Marque “Problema” só no que precisar</span></div>
  <div class="ckl">${CK_ITENS.map((it,i)=>`<div class="cki"><div><b>${esc(it)}</b><span class="seg"><label><input type="radio" name="i${i}" value="o" checked>OK</label><label><input type="radio" name="i${i}" value="p">Problema</label></span></div><input class="nt" name="n${i}" placeholder="O que foi encontrado?" aria-label="Observação: ${esc(it)}"></div>`).join('')}</div>
@@ -510,6 +547,7 @@ const VIEWS={inicio:['Início','home',vInicio],checklist:['Checklist','check',vC
 let view='inicio';
 function render(){
  if(!VIEWS[view])view='inicio';
+ if(view==='garagem'&&SES?.admin&&!EQ)setTimeout(loadEq,0);
  hero();
  $('#demo').hidden=!S.demo;
  $('#main').innerHTML=VIEWS[view][2]();
@@ -656,10 +694,11 @@ document.addEventListener('click',e=>{
  if(ds.ck){if(dlg.open)dlg.close();mCheck(ds.ck);return}
  if(ds.ckver){mCkVer(ds.ckver);return}
  if(ds.resolver){resolver(ds.resolver);return}
+ if(ds.user){mUser(ds.user);return}
  if(ds.editcar){mCarro(ds.editcar);return}
  if(ds.delkm){const c=car();c.kmLog.splice(+ds.delkm,1);c.km=c.kmLog.at(-1).km;save();render();mKmLog();return}
  switch(t.id){
-  case 'bKm':mKm();break;case 'bRitmo':mRitmo();break;case 'bell':mAlertas();break;case 'trocar':mTrocar();break;
+  case 'bKm':mKm();break;case 'bSair':sair();break;case 'bSenha':mSenha();break;case 'bNovoUser':mUser();break;case 'bTrocaCarro':telaCarro();break;case 'bRitmo':mRitmo();break;case 'bell':mAlertas();break;case 'trocar':mTrocar();break;
   case 'bGasto':mGasto();break;case 'bNovoItem':mEditItem();break;case 'bDoc':mDoc();break;
   case 'bNovoCarro':if(dlg.open)dlg.close();mCarro();break;case 'bKmLog':mKmLog();break;case 'bImport':mImport();break;
   case 'limpar':mCarro();break;
@@ -670,7 +709,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='sev'){car().severo=e.target.checked;save();render();toast(e.target.checked?'Uso severo: intervalos reduzidos':'Uso normal')}
  if(e.target.id==='fG'){filtroG=e.target.value;render()}
  if(e.target.id==='fCk'){fCk=e.target.value;render()}
- if(e.target.id==='pNome'){try{localStorage.setItem('revisaai.nome',e.target.value.trim())}catch(_){}render()}
+ 
 });
 
 S=lsGet();
@@ -694,31 +733,132 @@ function apply(o){
 dlg.addEventListener('close',()=>{if(pend&&!dirty){const o=pend;pend=null;apply(o)}});
 
 // ===== CONFIGURAÇÃO DO BANCO (Supabase) =====
-// Cole aqui a URL do projeto e a chave "anon public" (Supabase > Project Settings > API).
-// Em branco, o app funciona só neste aparelho (sem compartilhar com o time).
 const SUPABASE_URL='https://cxowgwpnxeaoepvsofwf.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4b3dnd3BueGVhb2VwdnNvZndmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzY5NjYsImV4cCI6MjExMzUxMjk2Nn0.8X4Bs0IH8spltN4GB9Pf_5zF7_svVAChULps3MVPJVE';
 // =============================================
-(async()=>{
+let sb=null;
+const LG=$('#login'),LB=$('#lbox');
+const mk=h=>supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{headers:h||{}},auth:{persistSession:false,autoRefreshToken:false}});
+const hdr=()=>({'x-login':SES.login,'x-pin':SES.pin});
+const chk=r=>{if(r.error)throw {code:r.error.code==='42501'?'invalid_argument':'unavailable',message:r.error.message}};
+const msgErro=e=>e?.message||'Falha de conexão. Tente de novo.';
+const logo=`<div class="logo" style="width:56px;height:56px;border-radius:16px">${ic('wrench',30,2.4)}</div>`;
+function lShow(html){LB.innerHTML=html;LG.hidden=false;const i=LB.querySelector('input,select');if(i&&matchMedia('(hover:hover)').matches)i.focus()}
+function sair(){SES=null;salvaSes();location.hash='';location.reload()}
+
+async function telaInicial(){
+ if(!window.supabase){lShow(`${logo}<h1>Revisa Aí</h1><p>Não foi possível conectar. Verifique a internet e recarregue a página.</p>`);return}
+ if(SES){
+  const r=await mk(hdr()).rpc('revisa_login');
+  if(!r.error&&r.data){SES={...SES,...r.data};salvaSes();return entrar(false)}
+  if(r.error){return entrar(false)}
+  SES=null;salvaSes();
+ }
+ const t=await mk().rpc('revisa_tem_usuarios');
+ if(!t.error&&t.data===false)return telaPrimeiro();
+ telaLogin();
+}
+function telaLogin(){
+ lShow(`${logo}<h1>Revisa Aí</h1><p>Entre com seu usuário e senha.</p>
+ <form id="lf" style="display:grid;gap:12px"><label class="f">Usuário<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+ <label class="f">Senha<input name="p" type="password" autocomplete="current-password" required></label><div id="lerr"></div><button class="cta">Entrar</button></form>
+ <p style="font-size:13px">Não tem acesso? Peça ao administrador da frota.</p>`);
+ $('#lf').onsubmit=async e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),b=e.target.querySelector('button');
+  b.disabled=true;b.textContent='Entrando…';
+  const login=d.u.trim().toLowerCase(),pin=d.p;
+  const r=await mk({'x-login':login,'x-pin':pin}).rpc('revisa_login');
+  if(r.error||!r.data){$('#lerr').innerHTML=`<div class="err">${r.error?esc(msgErro(r.error)):'Usuário ou senha incorretos.'}</div>`;b.disabled=false;b.textContent='Entrar';return}
+  SES={login,pin,...r.data};salvaSes();entrar(true);
+ };
+}
+function telaPrimeiro(){
+ lShow(`${logo}<h1>Primeiro acesso</h1><p>Crie o usuário administrador da frota. Depois você cadastra os colaboradores pelo app.</p>
+ <form id="lf" style="display:grid;gap:12px"><label class="f">Seu nome<input name="n" autocomplete="name" required></label>
+ <label class="f">Usuário<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="ex.: rafael"></label>
+ <label class="f">Senha (mínimo 6)<input name="p" type="password" autocomplete="new-password" minlength="6" required></label>
+ <label class="f">Repita a senha<input name="p2" type="password" autocomplete="new-password" minlength="6" required></label>
+ <div id="lerr"></div><button class="cta">Criar administrador</button></form>`);
+ $('#lf').onsubmit=async e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),b=e.target.querySelector('button'),er=m=>$('#lerr').innerHTML=`<div class="err">${esc(m)}</div>`;
+  if(d.p!==d.p2)return er('As senhas não são iguais.');
+  b.disabled=true;
+  const login=d.u.trim().toLowerCase();
+  const r=await mk().rpc('revisa_primeiro_admin',{p_nome:d.n.trim(),p_login:login,p_senha:d.p});
+  if(r.error||!r.data){b.disabled=false;return er(r.error?msgErro(r.error):'Já existe um administrador. Entre com seu usuário.')}
+  const l=await mk({'x-login':login,'x-pin':d.p}).rpc('revisa_login');
+  SES={login,pin:d.p,...(l.data||{nome:d.n.trim(),admin:true})};salvaSes();entrar(true);
+ };
+}
+function telaCarro(){
+ const cars=S.cars,sel=cars.find(c=>c.id===S.cur)||cars[0];
+ const pn=(NOME()||'').split(' ')[0];
+ lShow(`<h1 style="font-size:30px">Olá${pn?', '+esc(pn):''}!</h1><p>Qual carro você vai usar hoje?</p>
+ <label class="f">Carro<select id="lcar">${cars.map(c=>`<option value="${esc(c.id)}" ${c.id===sel.id?'selected':''}>${esc(c.placa)} — ${esc(c.marca)} ${esc(c.modelo)}</option>`).join('')}</select></label>
+ <div class="prev" id="lprev" aria-live="polite"></div>
+ <button class="cta" id="lentrar">Entrar com este carro</button>
+ ${S.demo?'<p style="font-size:13px">Esta é a frota de exemplo. Cadastre os carros reais na aba Frota.</p>':''}
+ <button class="lk" id="lsair">Não é ${esc(pn||'você')}? Sair</button>`);
+ const pv=()=>{
+  const c=cars.find(x=>x.id===$('#lcar').value)||sel,k=hojeCk(c.id);
+  $('#lprev').innerHTML=`<div class="carpic">${carSvg(c.cor,160)}</div><small style="opacity:.75">${esc(c.marca)}</small><b>${esc(c.modelo)}</b><span>${esc(c.placa)}${c.ano?' · '+esc(c.ano):''} · ${nf(c.km)} km</span><span class="st" style="background:${k?'#b8f0cf':'#ffd9a8'}">${k?'Checklist de hoje feito por '+esc(k.resp):'Checklist de hoje pendente'}</span>`;
+ };
+ $('#lcar').onchange=pv;pv();
+ $('#lentrar').onclick=()=>{
+  S.cur=$('#lcar').value;SES.carDia=hoje();salvaSes();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  LG.hidden=true;go('inicio');const c=car();if(!hojeCk(c.id))setTimeout(()=>mCheck(c.id),350);
+ };
+ $('#lsair').onclick=sair;
+}
+let syncing=false;
+async function sync(){
+ if(!sb||syncing)return;syncing=true;
  try{
-  if(!SUPABASE_URL||!SUPABASE_KEY||!window.supabase)return;
-  const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  const chk=r=>{if(r.error)throw {code:r.error.code==='42501'?'invalid_argument':'unavailable',message:r.error.message}};
-  fRef={set:o=>sb.from('revisa_frota').upsert({id:'main',json:o.json,at:o.at}).then(r=>{dirty=false;chk(r)})};
-  ckCol={doc:id=>({set:o=>sb.from('revisa_checklists').upsert({id,ts:o.ts,data:o}).then(chk)})};
   const f=await sb.from('revisa_frota').select('json').eq('id','main').maybeSingle();
   if(!f.error){
    if(f.data){let o=null;try{o=JSON.parse(f.data.json)}catch(e){}apply(o)}
-   else{const l=lsGet();if(l&&!l.demo&&l.cars?.length&&!velho(l)){S={...l,demo:false,checks:[]};save();render()}}
+   else{const l=lsGet();if(S.demo&&l&&!l.demo&&l.cars?.length&&!velho(l)){S={...l,demo:false,checks:[]};save();render()}}
   }
   const c=await sb.from('revisa_checklists').select('data').order('ts',{ascending:false}).limit(800);
-  if(!c.error){CK=c.data.map(r=>r.data);if(!S.demo)render()}
-  sb.channel('revisa')
-   .on('postgres_changes',{event:'*',schema:'public',table:'revisa_frota'},p=>{if(p.new?.json){let o=null;try{o=JSON.parse(p.new.json)}catch(e){}apply(o)}})
-   .on('postgres_changes',{event:'*',schema:'public',table:'revisa_checklists'},p=>{const o=p.new?.data;if(o){CK=[o,...CK.filter(x=>x.id!==o.id)].sort((a,b)=>b.ts-a.ts);if(!S.demo)render()}})
-   .subscribe();
- }catch(e){console.warn(e)}
-})();
+  if(!c.error){CK=c.data.map(r=>r.data);if(!S.demo&&!dlg.open)render()}
+ }catch(e){}
+ syncing=false;
+}
+let timer=0;
+async function entrar(escolher){
+ sb=mk(hdr());
+ fRef={set:o=>sb.from('revisa_frota').upsert({id:'main',json:o.json,at:o.at}).then(r=>{dirty=false;chk(r)})};
+ ckCol={doc:id=>({set:o=>sb.from('revisa_checklists').upsert({id,ts:o.ts,data:o}).then(chk)})};
+ await sync();
+ if(!timer){timer=setInterval(()=>{if(!document.hidden)sync()},20000);addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}
+ if(escolher||SES.carDia!==hoje())telaCarro();else{LG.hidden=true;render()}
+}
+function mSenha(){
+ modal('Trocar minha senha',`${F('Nova senha (mínimo 6)','a','','password','minlength="6" required autocomplete="new-password"')}${F('Repita a nova senha','b','','password','minlength="6" required autocomplete="new-password"')}`,d=>{
+  if(d.a!==d.b){toast('As senhas não são iguais');return false}
+  sb.rpc('revisa_trocar_senha',{p_nova:d.a}).then(r=>{
+   if(r.error){toast(msgErro(r.error));return}
+   SES.pin=d.a;salvaSes();sb=mk(hdr());dlg.close();toast('Senha alterada');
+  });
+  return false;
+ });
+}
+function mUser(id){
+ const u=id?(EQ||[]).find(x=>x.id===id):{nome:'',login:'',admin:false,ativo:true};if(!u)return;
+ modal(id?'Editar colaborador':'Novo colaborador',`${F('Nome','nome',u.nome,'text','required')}
+ ${F('Usuário (para entrar)','login',u.login,'text','required autocapitalize="none" spellcheck="false"')}
+ ${F(id?'Nova senha (deixe vazio para manter)':'Senha (mínimo 6)','senha','','password',(id?'':'required ')+'minlength="6" autocomplete="new-password"')}
+ <label class="ck"><input type="checkbox" name="admin" ${u.admin?'checked':''}> Administrador (cadastra carros e equipe)</label>
+ <label class="ck"><input type="checkbox" name="ativo" ${u.ativo?'checked':''}> Acesso ativo</label>
+ <p class="hint">Passe o usuário e a senha para o colaborador. Ele pode trocar a senha depois em Frota › Minha conta.</p>`,d=>{
+  sb.rpc('revisa_usuario_salvar',{p_id:id||null,p_nome:d.nome.trim(),p_login:d.login.trim().toLowerCase(),p_senha:d.senha||'',p_admin:!!d.admin,p_ativo:!!d.ativo}).then(r=>{
+   if(r.error){toast(/duplicate|unique/i.test(r.error.message)?'Esse usuário já existe':msgErro(r.error));return}
+   dlg.close();EQ=null;render();toast(id?'Colaborador atualizado':'Colaborador cadastrado');
+  });
+  return false;
+ });
+}
+telaInicial();
 }
 </script>
 </body>
