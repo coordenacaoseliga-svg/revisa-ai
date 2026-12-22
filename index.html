@@ -68,7 +68,7 @@ button{cursor:pointer}
 main{padding:0 16px}
 .sec{margin-top:22px}
 .sec h2{font-size:20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sec h2 button{font:600 14px Inter;color:var(--top2);background:none;border:0;padding:8px 0}
+.sec h2 button{font:600 14px Inter;color:light-dark(#70358b,#ffb26b);background:none;border:0;padding:8px 0}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sum button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
 .sum b{font-family:Sora;font-size:26px;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -79,6 +79,7 @@ main{padding:0 16px}
 .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
 .ico.late{background:var(--redbg)}.ico.soon{background:var(--ambbg)}.ico.ok{background:var(--okbg)}.ico.n{background:var(--acc2);color:#d9701a}
 .item .t{flex:1}
+.item b.w{white-space:normal}
 .item b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item small{color:var(--mut);font-size:13px}
 .item .v{font-weight:700;white-space:nowrap}
@@ -98,7 +99,7 @@ main{padding:0 16px}
 .kpi b{display:block;font-family:Sora;font-size:24px}
 .bars{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .brow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
-.brow i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+.brow i{display:block;height:10px;border-radius:5px;background:var(--acc);min-width:4px}
 .cols{display:flex;align-items:flex-end;gap:6px;height:130px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px 8px}
 .cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mut)}
 .cols i{display:block;width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--top2)}
@@ -154,7 +155,7 @@ dialog h3 button{border:0;background:var(--bg);width:40px;height:40px;border-rad
 .hint{font-size:13px;color:var(--mut);margin:0}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
-.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}
+.prog{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}
 .prog i{display:block;height:100%;background:var(--acc);border-radius:5px}
 .ckl{display:grid;gap:8px}
 .cki{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
@@ -377,6 +378,7 @@ const hora=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinut
 const saudacao=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
 
 function hero(){
+ if(SES?.admin&&view==='inicio')return heroAdmin();
  const c=car(),r=resumo(c),sa=saude(c,r),R=ritmo(c),co=consumo(c),n=alertas(c);
  const last=c.kmLog[c.kmLog.length-1],da=last?dias(last.d,hoje()):0;
  const gc=sa>=80?'#4cc38a':sa>=55?'#ffb547':'#ff6b6b',C=2*Math.PI*36;
@@ -416,6 +418,58 @@ function vInicio(){
  ${docs.length?`<div class="sec"><h2>Documentos <button data-go="documentos">Ver</button></h2><div class="list">${docs.map(docRow).join('')}</div></div>`:''}
  <div class="sec"><h2>Este mês <button data-go="gastos">Gastos</button></h2><div class="kpis"><div class="kpi"><small>Gasto com o carro</small><b>${brl(gm)}</b></div><div class="kpi"><small>Custo por km (90 dias)</small><b>${custoKm(c)}</b></div></div>
  <button class="add" id="bGasto">+ Registrar gasto ou abastecimento</button></div>`;
+}
+function heroAdmin(){
+ const n=S.cars.length,feitos=S.cars.filter(x=>hojeCk(x.id)).length,pe=pendencias().length;
+ const rs=S.cars.map(c=>({c,r:resumo(c)})),sa=n?Math.round(rs.reduce((a,o)=>a+saude(o.c,o.r),0)/n):0;
+ const lat=rs.reduce((a,o)=>a+o.r.late.length,0),gc=sa>=80?'#4cc38a':sa>=55?'#ffb547':'#ff6b6b',C=2*Math.PI*36;
+ const alertasTot=lat+pe+S.cars.reduce((a,c)=>a+c.docs.filter(d=>docSt(d)==='late').length,0);
+ $('#hero').innerHTML=`<div class="bar"><div class="logo">${ic('wrench',20,2.4)}</div><div class="hi">${saudacao()}, ${esc((NOME()||'').split(' ')[0]||'gestor')}</div>
+ <button class="ib" data-go="checklist" aria-label="Pendências">${ic('bell')}${alertasTot?`<span class="badge">${alertasTot}</span>`:''}</button></div>
+ <div class="carrow"><div class="carinfo"><div class="marca">Painel da frota · ${dbr(hoje())}</div><div class="modelo">${n} carro${n!==1?'s':''}</div><div class="placa">${feitos===n&&n?'Todos os checklists de hoje feitos':`${n-feitos} checklist${n-feitos!==1?'s':''} pendente${n-feitos!==1?'s':''} hoje`}</div></div>
+ <div class="gauge"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="7"/><circle cx="42" cy="42" r="36" fill="none" stroke="${gc}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*sa/100} ${C}" transform="rotate(-90 42 42)"/></svg><b>${sa}</b><small>saúde média</small></div></div>
+ <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+ <button data-go="checklist"><b>${feitos}/${n}</b><small>checklists hoje</small></button>
+ <button data-go="checklist"><b class="${pe?'':''}">${pe}</b><small>pendência${pe!==1?'s':''}</small></button>
+ <button data-go="manutencoes"><b>${lat}</b><small>manut. atrasada${lat!==1?'s':''}</small></button></div>`;
+}
+function vPainel(){
+ const t=hoje(),n=S.cars.length,mes=t.slice(0,7);
+ const falta=S.cars.filter(x=>!hojeCk(x.id)),feitos=S.cars.filter(x=>hojeCk(x.id));
+ const pe=pendencias().map(o=>({...o,d:Math.max(0,dias(o.k.d,t))})).sort((a,b)=>b.d-a.d);
+ const rank=S.cars.map(c=>{const r=resumo(c);return {c,r,sa:saude(c,r)}}).sort((a,b)=>a.sa-b.sa);
+ const venc=[];
+ S.cars.forEach(c=>{const r=resumo(c);[...r.late,...r.soon].forEach(o=>venc.push({c,nome:o.it.nome,s:o.x.s,txt:o.x.txt,ord:o.x.s==='late'?-1e6+(o.x.kmLeft<0?o.x.kmLeft:0):o.x.dl,id:o.it.id}));
+  c.docs.forEach(d=>{const st=docSt(d);if(st!=='ok'){const nd=dias(t,d.venc);venc.push({c,nome:d.nome,s:st,txt:nd<0?`<span class="late">Venceu há ${-nd} dias</span>`:`<span class="soon">Vence em ${nd} dias</span>`,ord:nd,doc:d.id})}})});
+ venc.sort((a,b)=>a.ord-b.ord);
+ const gm=[];S.cars.forEach(c=>c.gastos.forEach(g=>{if(g.d.startsWith(mes))gm.push({c,g})}));
+ const tot=gm.reduce((a,o)=>a+o.g.v,0),cat={};gm.forEach(o=>{const k=o.g.tipo==='Combustível'||o.g.tipo==='Manutenção'?o.g.tipo:'Outros';cat[k]=(cat[k]||0)+o.g.v});
+ const cats=['Combustível','Manutenção','Outros'].map(k=>[k,cat[k]||0]),mx=Math.max(1,...cats.map(x=>x[1]));
+ const ini7=addD(t,-6),ck7=checks().filter(k=>k.d>=ini7);
+ const porPessoa={};ck7.forEach(k=>{porPessoa[k.resp]=(porPessoa[k.resp]||0)+1});
+ (EQ||[]).filter(u=>u.ativo&&!u.admin).forEach(u=>{if(!(u.nome in porPessoa))porPessoa[u.nome]=0});
+ const pessoas=Object.entries(porPessoa).sort((a,b)=>a[1]-b[1]);
+ const porCarro=S.cars.map(c=>({c,n:new Set(ck7.filter(k=>k.car===c.id).map(k=>k.d)).size})).sort((a,b)=>a.n-b.n);
+ const mini=c=>`<span class="carpic" style="width:56px;height:40px;border-radius:10px;background:var(--top2);display:grid;place-items:center;flex:none">${carSvg(c.cor,48)}</span>`;
+ const tagSa=v=>`<span class="tag ${v>=80?'ok':v>=55?'soon':'late'}">${v}</span>`;
+ return `<div class="sec"><h2>Checklist de hoje <button data-go="checklist">Abrir</button></h2>
+ <div class="kpi"><small>${feitos.length} de ${n} carros vistoriados</small><span class="prog"><i style="width:${n?feitos.length/n*100:0}%"></i></span></div>
+ ${falta.length?`<div class="grp soon" style="font-size:16px">Faltam</div><div class="list">${falta.map(c=>`<div class="item">${mini(c)}<span class="t"><b>${esc(c.modelo)} · ${esc(c.placa)}</b><small>${(()=>{const u=checks().filter(k=>k.car===c.id).sort((a,b)=>b.ts-a.ts)[0];return u?`Último: ${esc(u.resp)} em ${dbr(u.d)}`:'Nenhum checklist ainda'})()}</small></span><button class="btn" data-ck="${c.id}">Fazer</button></div>`).join('')}</div>`:''}
+ ${feitos.length?`<div class="grp ok" style="font-size:16px">Feitos</div><div class="list">${feitos.map(c=>{const k=hojeCk(c.id),np=(k.prob||[]).length;return `<button class="item" data-ckver="${k.id}">${mini(c)}<span class="t"><b>${esc(c.modelo)} · ${esc(c.placa)}</b><small>${esc(k.resp)} às ${hora(k.ts)}${np?` · <span class="late">${np} problema${np>1?'s':''}</span>`:''}</small></span><span class="tag ${np?'late':'ok'}">${np?'Atenção':'OK'}</span></button>`}).join('')}</div>`:''}</div>
+
+ <div class="sec"><h2>Pendências abertas</h2>${pe.length?`<div class="list">${pe.map(o=>`<div class="item"><span class="ico late">${ic('warn')}</span><span class="t"><b class="w">${esc(o.p.i)}</b><small>${esc(o.k.carNome)} · ${o.d?`aberta há ${o.d} dia${o.d>1?'s':''}`:'aberta hoje'} · ${esc(o.k.resp)}${o.p.n?'<br>'+esc(o.p.n):''}</small></span><button class="btn" data-resolver="${o.k.id}:${o.ix}">Resolvido</button></div>`).join('')}</div>`:'<div class="empty">Nenhuma pendência. Frota liberada.</div>'}</div>
+
+ <div class="sec"><h2>Carros que pedem atenção</h2><div class="list">${rank.map(o=>`<button class="item" data-foco="${o.c.id}">${mini(o.c)}<span class="t"><b>${esc(o.c.modelo)} · ${esc(o.c.placa)}</b><small>${nf(o.c.km)} km · ${o.r.late.length?`<span class="late">${o.r.late.length} atrasada${o.r.late.length>1?'s':''}</span>`:'nenhuma atrasada'}${o.r.soon.length?` · <span class="soon">${o.r.soon.length} em breve</span>`:''}</small></span>${tagSa(o.sa)}</button>`).join('')}</div></div>
+
+ <div class="sec"><h2>Vencimentos</h2>${venc.length?`<div class="list">${venc.slice(0,12).map(v=>`<button class="item" ${v.doc?`data-focodoc="${v.c.id}"`:`data-foco="${v.c.id}"`}><span class="ico ${v.s}">${ic(v.doc?'doc':'wrench')}</span><span class="t"><b>${esc(v.nome)}</b><small>${esc(v.c.modelo)} ${esc(v.c.placa)} · ${v.txt}</small></span></button>`).join('')}</div>${venc.length>12?`<p class="note" style="margin-top:8px">E mais ${venc.length-12}.</p>`:''}`:'<div class="empty">Nada vencido nem vencendo nos próximos 30 dias.</div>'}</div>
+
+ <div class="sec"><h2>Gastos do mês <button data-go="gastos">Detalhes</button></h2><div class="kpis"><div class="kpi"><small>Total da frota</small><b>${brl(tot)}</b></div><div class="kpi"><small>Por carro</small><b>${brl(n?tot/n:0)}</b></div></div>
+ <div class="bars" style="margin-top:10px">${cats.map(([k,v])=>`<div class="brow"><span>${k}</span><i style="width:${v/mx*100}%"></i><b>${brl(v)}</b></div>`).join('')}</div>
+ <div class="list" style="margin-top:10px">${S.cars.map(c=>`<div class="item">${mini(c)}<span class="t"><b>${esc(c.modelo)} · ${esc(c.placa)}</b><small>Custo por km (90 dias)</small></span><span class="v">${custoKm(c)}</span></div>`).join('')}</div></div>
+
+ <div class="sec"><h2>Adesão ao checklist · 7 dias</h2>
+ <div class="bars">${porCarro.map(o=>`<div class="brow"><span>${esc(o.c.modelo)} ${esc(o.c.placa.slice(-4))}</span><i style="width:${o.n/7*100}%;background:${o.n>=6?'var(--ok)':o.n>=4?'var(--amb)':'var(--red)'}"></i><b>${o.n}/7 dias</b></div>`).join('')}</div>
+ ${pessoas.length?`<div class="grp" style="font-size:16px">Por colaborador</div><div class="list">${pessoas.map(([p,q])=>`<div class="item"><span class="ico ${q?'ok':'late'}">${ic(q?'check':'warn')}</span><span class="t"><b>${esc(p)}</b><small>${q?`${q} checklist${q>1?'s':''} na semana`:'<span class="late">Nenhum checklist na semana</span>'}</small></span></div>`).join('')}</div>`:''}</div>`;
 }
 function custoKm(c){
  const ini=addD(hoje(),-90),g=c.gastos.filter(x=>x.d>=ini).reduce((a,x)=>a+x.v,0);
@@ -495,7 +549,7 @@ function eqHtml(){
 async function loadEq(){
  if(eqLoad||!sb||!SES?.admin)return;eqLoad=true;
  const r=await sb.rpc('revisa_usuarios_listar');eqLoad=false;
- if(!r.error){EQ=r.data;if(view==='garagem'&&!dlg.open)render()}else toast(r.error.message);
+ if(!r.error){EQ=r.data;if((view==='garagem'||view==='inicio')&&!dlg.open)render()}else toast(r.error.message);
 }
 
 let fCk='';
@@ -543,16 +597,16 @@ function resolver(key){
  const prob=(k.prob||[]).map((p,i)=>i===+ix?{...p,res:true,resPor:NOME(),resEm:Date.now()}:{...p});
  addCk({...k,prob});render();toast('Pendência resolvida');
 }
-const VIEWS={inicio:['Início','home',vInicio],checklist:['Checklist','check',vCheck],manutencoes:['Manut.','wrench',vManut],gastos:['Gastos','cash',vGastos],documentos:['Docs','doc',vDocs],garagem:['Frota','car',vGaragem]};
+const VIEWS={inicio:['Início','home',()=>SES?.admin?vPainel():vInicio()],checklist:['Checklist','check',vCheck],manutencoes:['Manut.','wrench',vManut],gastos:['Gastos','cash',vGastos],documentos:['Docs','doc',vDocs],garagem:['Frota','car',vGaragem]};
 let view='inicio';
 function render(){
  if(!VIEWS[view])view='inicio';
- if(view==='garagem'&&SES?.admin&&!EQ)setTimeout(loadEq,0);
+ if((view==='garagem'||view==='inicio')&&SES?.admin&&!EQ)setTimeout(loadEq,0);
  hero();
  $('#demo').hidden=!S.demo;
  $('#main').innerHTML=VIEWS[view][2]();
  const c=car(),nl=resumo(c).late.length,nd=c.docs.filter(d=>docSt(d)!=='ok').length;
- $('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>{const b=k==='manutencoes'?nl:k==='documentos'?nd:k==='checklist'?S.cars.filter(x=>!hojeCk(x.id)).length:0;return `<a href="#${k}" ${k===view?'aria-current="page"':''}>${ic(v[1],24)}${v[0]}${b?`<span class="badge">${b}</span>`:''}</a>`}).join('');
+ $('#nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>{const b=k==='manutencoes'?nl:k==='documentos'?nd:k==='checklist'?S.cars.filter(x=>!hojeCk(x.id)).length:0;return `<a href="#${k}" ${k===view?'aria-current="page"':''}>${ic(k==='inicio'&&SES?.admin?'gauge':v[1],24)}${k==='inicio'&&SES?.admin?'Painel':v[0]}${b?`<span class="badge">${b}</span>`:''}</a>`}).join('');
 }
 function go(v){if(location.hash!=='#'+v)location.hash=v;else{view=v;render()}scrollTo(0,0)}
 addEventListener('hashchange',()=>{view=location.hash.slice(1)||'inicio';render();scrollTo(0,0)});
@@ -695,6 +749,8 @@ document.addEventListener('click',e=>{
  if(ds.ckver){mCkVer(ds.ckver);return}
  if(ds.resolver){resolver(ds.resolver);return}
  if(ds.user){mUser(ds.user);return}
+ if(ds.foco){S.cur=ds.foco;subM='man';go('manutencoes');return}
+ if(ds.focodoc){S.cur=ds.focodoc;go('documentos');return}
  if(ds.editcar){mCarro(ds.editcar);return}
  if(ds.delkm){const c=car();c.kmLog.splice(+ds.delkm,1);c.km=c.kmLog.at(-1).km;save();render();mKmLog();return}
  switch(t.id){
